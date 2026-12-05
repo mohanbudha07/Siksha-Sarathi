@@ -1,0 +1,138 @@
+{
+  "approval": {
+    "approval_policy_version": "1",
+    "candidate_mae": 1.582,
+    "candidate_metrics": {
+      "mae": 1.582,
+      "r2": 0.9758,
+      "rmse": 1.8856
+    },
+    "dummy_baseline_metrics": {
+      "mae": 10.9667,
+      "r2": -0.1089,
+      "rmse": 12.7639
+    },
+    "dummy_mae": 10.9667,
+    "model_name": "Ridge",
+    "primary_metric": "mae",
+    "reason": "approval_policy_passed",
+    "reasons": [
+      "Phase 7 readiness and temporal validation gates passed.",
+      "The non-Dummy candidate has finite metrics and meets the configured relative MAE improvement policy."
+    ],
+    "relative_mae_improvement": 0.8557451193157467,
+    "status": "candidate_approval_eligible"
+  },
+  "approval_policy_version": "1",
+  "approved_for_promotion": true,
+  "candidate_evaluation": {
+    "best_validation_mae": 1.582,
+    "best_validation_mae_model": "Ridge",
+    "dummy_mae": 10.9667,
+    "feature_names": [
+      "quiz_attempt_count",
+      "quiz_average_percent",
+      "recent_quiz_average_percent",
+      "has_quiz_evidence",
+      "incorrect_answer_count",
+      "skipped_answer_rate",
+      "prior_paper_count",
+      "prior_paper_average_percent",
+      "latest_prior_paper_percent",
+      "has_prior_paper_evidence",
+      "attendance_percent",
+      "absent_days",
+      "total_attendance_days",
+      "has_attendance_evidence",
+      "days_since_last_quiz",
+      "recent_evidence_count"
+    ],
+    "models": [
+      {
+        "mae": 1.582,
+        "model_name": "Ridge",
+        "params": {
+          "alpha": 10.0
+        },
+        "r2": 0.9758,
+        "rmse": 1.8856
+      },
+      {
+        "mae": 2.1007,
+        "model_name": "RandomForestRegressor",
+        "params": {
+          "max_depth": 8,
+          "min_samples_leaf": 2,
+          "n_estimators": 200,
+          "random_state": 42
+        },
+        "r2": 0.9611,
+        "rmse": 2.392
+      },
+      {
+        "mae": 2.2358,
+        "model_name": "GradientBoostingRegressor",
+        "params": {
+          "learning_rate": 0.05,
+          "max_depth": 2,
+          "n_estimators": 200,
+          "random_state": 42,
+          "subsample": 0.8
+        },
+        "r2": 0.9555,
+        "rmse": 2.5562
+      },
+      {
+        "mae": 10.9667,
+        "model_name": "DummyRegressor",
+        "params": {
+          "strategy": "mean"
+        },
+        "r2": -0.1089,
+        "rmse": 12.7639
+      }
+    ],
+    "status": "evaluated"
+  },
+  "candidate_selection_metric": "temporal_validation_mae",
+  "deployment_ready": false,
+  "evaluation_ready": true,
+  "feature_contract_version": "1",
+  "feature_names": [
+    "quiz_attempt_count",
+    "quiz_average_percent",
+    "recent_quiz_average_percent",
+    "has_quiz_evidence",
+    "incorrect_answer_count",
+    "skipped_answer_rate",
+    "prior_paper_count",
+    "prior_paper_average_percent",
+    "latest_prior_paper_percent",
+    "has_prior_paper_evidence",
+    "attendance_percent",
+    "absent_days",
+    "total_attendance_days",
+    "has_attendance_evidence",
+    "days_since_last_quiz",
+    "recent_evidence_count"
+  ],
+  "model_training_version": "1",
+  "readiness_state": "ready_for_evaluation",
+  "readiness_version": "1",
+  "status": "candidate_packaged",
+  "training_ready": true,
+  "training_row_count": 120,
+  "training_target_date_range": [
+    "2026-05-15T00:00:00",
+    "2026-07-15T00:00:00"
+  ],
+  "unique_student_count": 30,
+  "unique_target_date_count": 4,
+  "validation_row_count": 30,
+  "validation_strategy": "temporal_unique_target_dates",
+  "validation_student_count": 30,
+  "validation_target_date_range": [
+    "2026-08-15T00:00:00",
+    "2026-08-15T00:00:00"
+  ]
+}

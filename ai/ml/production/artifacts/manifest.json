@@ -1,0 +1,59 @@
+{
+  "approval_policy_version": "1",
+  "approved_for_promotion": true,
+  "artifact_version": "local-v1-20260930T153035Z",
+  "candidate_metrics": {
+    "mae": 1.582,
+    "r2": 0.9758,
+    "rmse": 1.8856
+  },
+  "candidate_selection_metric": "temporal_validation_mae",
+  "checksum_sha256": "9a2abb8c47e028b6bb6d601a50ba61ba941da71eca734dddf3e90383dae0cb13",
+  "dummy_baseline_metrics": {
+    "mae": 10.9667,
+    "r2": -0.1089,
+    "rmse": 12.7639
+  },
+  "feature_contract_version": "1",
+  "feature_names": [
+    "quiz_attempt_count",
+    "quiz_average_percent",
+    "recent_quiz_average_percent",
+    "has_quiz_evidence",
+    "incorrect_answer_count",
+    "skipped_answer_rate",
+    "prior_paper_count",
+    "prior_paper_average_percent",
+    "latest_prior_paper_percent",
+    "has_prior_paper_evidence",
+    "attendance_percent",
+    "absent_days",
+    "total_attendance_days",
+    "has_attendance_evidence",
+    "days_since_last_quiz",
+    "recent_evidence_count"
+  ],
+  "model_file": "model.joblib",
+  "model_type": "Ridge",
+  "primary_metric": "MAE",
+  "readiness_version": "1",
+  "relative_mae_improvement": 0.8557451193157467,
+  "smoke_test_passed": true,
+  "target_name": "target_percent",
+  "target_unit": "percentage / 0-100 paper-assessment score",
+  "training_data_source": "local_siksha_sarathi_mysql",
+  "training_row_count": 120,
+  "training_target_date_range": [
+    "2026-05-15",
+    "2026-08-15"
+  ],
+  "training_timestamp": "2026-09-30T15:30:35.332568+00:00",
+  "training_version": "1",
+  "unique_student_count": 30,
+  "validation_metrics": {
+    "mae": 1.582,
+    "r2": 0.9758,
+    "rmse": 1.8856
+  },
+  "validation_strategy": "temporal_unique_target_dates"
+}
