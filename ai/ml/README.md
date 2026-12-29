@@ -76,3 +76,10 @@ python -m ml.evaluate_uci_research
 This uses the [UCI Student Performance dataset](https://archive.ics.uci.edu/dataset/320/student%2Bperformance) by Paulo Cortez (2008, DOI: 10.24432/C5TG7T; CC BY 4.0): `student-mat.csv` contains 395 Mathematics subject records and `student-por.csv` contains 649 Portuguese language subject records from two schools in Portugal. Cite the source when presenting these results. The combined 1,044 **subject records are not 1,044 unique students**. The supplied `student-merge.R` matches students using 13 shared attributes. This experiment uses the same attributes to create 662 matching identity *groups*, which are proxies because the released files contain no student IDs and some attribute combinations occur more than once even within a course. A whole group stays in either training or testing, never both.
 
 The experiment predicts final grade `G3` (0–20) using first period grade `G1`, previous failures, study time, absences and subject. It omits the later `G2` grade and all private demographic and family attributes from model inputs. Its 80/20 grouped holdout compares a training-mean baseline, Ridge and Gradient Boosting with fixed settings, reporting overall and per-subject errors in **UCI grade points**. It does not save a model, change app predictions, or evaluate Nepali Grade 10 students. The release does not timestamp study time and absences relative to `G3`, so these results cannot establish prospective early-warning accuracy. A single random holdout is an exploratory result; replicate with grouped validation, check how well any promising model transfers to local school outcomes, and review fairness before use in teaching decisions. The UCI files do not provide per-question topic understanding, so they cannot train the app's topic guidance.
+
+## Advanced external real-data benchmark
+
+See [the advanced UCI study](research/ADVANCED_STUDY.md) for nested grouped
+validation, training-only hyperparameter selection, previous-grade baselines,
+and cross-school transfer. Run `python -m ai.ml.evaluate_uci_advanced`.
+This research never modifies the school prediction service or its artifact.
