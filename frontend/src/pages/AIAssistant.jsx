@@ -2,17 +2,37 @@ import { useEffect, useState } from 'react'
 import api from '../api'
 import './AIAssistant.css'
 
+// Render a small, safe Markdown subset using React text nodes, not raw HTML.
+function formatInline(text) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  )
+}
+
+function TutorAnswer({ text }) {
+  return text.split(/\r?\n/).map((line, index) => {
+    const trimmed = line.trim()
+    const heading = trimmed.match(/^#{1,6}\s+(.+)$/)
+    const bullet = trimmed.match(/^[-*+]\s+(.+)$/)
+    if (!trimmed) return <div key={index} className="answer-gap" aria-hidden="true" />
+    if (/^(?:-{3,}|\*{3,})$/.test(trimmed)) return <hr key={index} />
+    if (heading) return <h3 key={index}>{formatInline(heading[1])}</h3>
+    if (bullet) return <div key={index} className="answer-bullet">• {formatInline(bullet[1])}</div>
+    return <div key={index}>{formatInline(line)}</div>
+  })
+}
+
 function AIAssistant() {
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
-  const [fullAnswer, setFullAnswer] = useState('')
   const [subject, setSubject] = useState('')
   const [selectedSubject, setSelectedSubject] = useState('')
   const [availableSubjects, setAvailableSubjects] = useState([])
   const [grounding, setGrounding] = useState(null)
   const [mode, setMode] = useState('')
   const [loading, setLoading] = useState(false)
-  const [typing, setTyping] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -35,38 +55,14 @@ function AIAssistant() {
     }
   }, [availableSubjects, selectedSubject])
 
-  // Typing animation
-  useEffect(() => {
-    if (!fullAnswer) return
-
-    setAnswer('')
-    setTyping(true)
-
-    let index = 0
-
-    const interval = setInterval(() => {
-      index += 1
-      setAnswer(fullAnswer.slice(0, index))
-
-      if (index >= fullAnswer.length) {
-        clearInterval(interval)
-        setTyping(false)
-      }
-    }, 18)
-
-    return () => clearInterval(interval)
-  }, [fullAnswer])
-
   const askAI = async (e) => {
     e.preventDefault()
 
     if (!question.trim() || loading) return
 
     setLoading(true)
-    setTyping(false)
     setError('')
     setAnswer('')
-    setFullAnswer('')
     setSubject('')
     setGrounding(null)
     setMode('')
@@ -78,8 +74,8 @@ function AIAssistant() {
       })
 
       setSubject(response.data.subject || '')
-      setMode(response.data.mode || 'offline')
-      setFullAnswer(response.data.answer || '')
+      setMode(response.data.mode === 'local' ? 'local' : 'offline')
+      setAnswer(response.data.answer || '')
       setGrounding(response.data.grounding || null)
     } catch (err) {
       console.error(err)
@@ -109,9 +105,9 @@ function AIAssistant() {
             <p>Your personal learning assistant</p>
           </div>
 
-          <div className="online-status">
+          <div className={`online-status ${error ? 'failed' : mode === 'offline' ? 'limited' : ''}`}>
             <span></span>
-            Ready
+            {loading ? 'Preparing answer' : error ? 'Request failed' : mode === 'offline' ? 'Limited offline help' : 'Ready to ask'}
           </div>
         </section>
 
@@ -124,7 +120,7 @@ function AIAssistant() {
 
             <p>
               Ask about Mathematics, Science, English, Nepali or Social Studies.
-              Gemini is used when configured; limited offline help remains available.
+              Answers are generated on the local school computer when the model is available. Limited offline help remains available.
             </p>
 
             <div className="suggestions">
@@ -193,18 +189,21 @@ function AIAssistant() {
                   )}
 
                   <span className={`assistant-mode ${mode}`}>
-                    {mode === 'gemini' ? 'Gemini response' : 'Offline helper'}
+                    {mode === 'local' ? 'Local AI response' : 'Rule-based offline helper'}
                   </span>
                 </div>
 
                 <div className="grounding-indicator">
-                  {grounding?.status === 'grounded' && 'Grounded in school context'}
-                  {grounding?.status === 'partial_grounding' && 'Partly grounded'}
-                  {grounding?.status === 'general_only' && 'General tutor response'}
-                  {grounding?.status === 'offline' && 'Offline helper'}
+                  {mode === 'offline' ? 'The local model is unavailable or disabled. This is limited rule-based help.' : (
+                    <>
+                      {grounding?.status === 'grounded' && 'School context supplied to local model'}
+                      {grounding?.status === 'partial_grounding' && 'Limited school context supplied'}
+                      {grounding?.status === 'general_only' && 'General tutor response'}
+                    </>
+                  )}
                 </div>
 
-                {grounding?.sources?.length > 0 && (
+                {mode === 'local' && grounding?.sources?.length > 0 && (
                   <div className="grounding-sources">
                     {grounding.sources.map((source, index) => (
                       <span key={`${source.kind}-${index}`} className="source-chip">
@@ -215,10 +214,7 @@ function AIAssistant() {
                 )}
 
                 <div className="answer-text">
-                  {answer}
-                  {typing && (
-                    <span className="typing-cursor">▋</span>
-                  )}
+                  <TutorAnswer text={answer} />
                 </div>
 
               </div>

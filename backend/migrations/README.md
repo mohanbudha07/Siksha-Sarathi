@@ -5,7 +5,7 @@ then run from the project root (use your local MySQL username):
 
 ```bash
 mysqldump -u siksha_user -p siksha_sarathi > ../siksha_sarathi_before_quiz_fix.sql
-mysql -u siksha_user -p siksha_sarathi < migrations/001_quiz_result_totals.sql
+mysql -u siksha_user -p siksha_sarathi < backend/migrations/001_quiz_result_totals.sql
 ```
 
 The database account needs ALTER and UPDATE permissions. Do not commit the backup.
@@ -19,7 +19,7 @@ edited, verify those historical totals manually against any available records.
 Attempts with missing or invalid totals remain in attempt counts but do not enter
 the percentage average; if there are no usable percentages, the dashboard shows 0%.
 
-For a new database, use the updated setup_db.sql. CREATE TABLE IF NOT EXISTS does
+For a new database, use the updated backend/setup_db.sql. CREATE TABLE IF NOT EXISTS does
 not update an existing table, so existing databases require the migration above.
 
 The legacy self-reported prediction feature has been retired. Existing rows in
@@ -42,7 +42,7 @@ Migration `002_quiz_answer_tracking.sql` creates a detail table for future quiz
 submissions. Run it after migration 001 and before starting the updated backend:
 
 ```bash
-mysql -u siksha_user -p siksha_sarathi < migrations/002_quiz_answer_tracking.sql
+mysql -u siksha_user -p siksha_sarathi < backend/migrations/002_quiz_answer_tracking.sql
 ```
 
 Each new attempt records a snapshot of every question, its topic and difficulty,
@@ -60,7 +60,7 @@ Migration `003_teacher_quiz_ownership.sql` adds quiz ownership and publishing
 status. Run it after migrations 001 and 002:
 
 ```bash
-mysql -u siksha_user -p siksha_sarathi < migrations/003_teacher_quiz_ownership.sql
+mysql -u siksha_user -p siksha_sarathi < backend/migrations/003_teacher_quiz_ownership.sql
 ```
 
 Existing quizzes remain published with no owner, so the migration never guesses
@@ -76,7 +76,7 @@ teacher subject assignments. It also creates one `Default` class per existing
 student grade and enrolls those students automatically:
 
 ```bash
-mysql -u siksha_user -p siksha_sarathi < migrations/004_class_subject_assignments.sql
+mysql -u siksha_user -p siksha_sarathi < backend/migrations/004_class_subject_assignments.sql
 ```
 
 Teachers are not assigned automatically. Assignments must name the teacher,
@@ -100,14 +100,14 @@ runs inside one stored procedure so a validation or backfill `SIGNAL` prevents
 later legacy index/column cleanup even when a SQL client continues after an
 error.
 
-    sudo mysql siksha_sarathi < migrations/013_subject_catalog.sql
+    sudo mysql siksha_sarathi < backend/migrations/013_subject_catalog.sql
 
 ## Hybrid computer-lab quiz migration
 
 Migration 005 adds class-scoped and time-limited computer-lab quiz sessions.
 Run it after migration 004 while the Flask backend is stopped:
 
-    mysql -u siksha_user -p siksha_sarathi < migrations/005_hybrid_lab_quiz_sessions.sql
+    mysql -u siksha_user -p siksha_sarathi < backend/migrations/005_hybrid_lab_quiz_sessions.sql
 
 Teachers can schedule their published quizzes for assigned classes and subjects.
 Students use a temporary access code during the configured time window and can
@@ -126,7 +126,7 @@ does not expose a quiz that still has another scheduled or active session.
 
 Migration 006 adds teacher-managed paper assessments and student marks.
 
-    sudo mysql siksha_sarathi < migrations/006_paper_assessments.sql
+    sudo mysql siksha_sarathi < backend/migrations/006_paper_assessments.sql
 
 Teachers can create assessments only for assigned classes and subjects. Marks,
 absence status, and teacher remarks are recorded separately for each student.
@@ -137,7 +137,7 @@ Draft results can be reviewed before being published.
 Migration 008 prevents multiple student profiles from being attached to one
 login account. It supports the admin-managed class enrollment workflow.
 
-    sudo mysql siksha_sarathi < migrations/008_admin_school_setup.sql
+    sudo mysql siksha_sarathi < backend/migrations/008_admin_school_setup.sql
 
 The first query must return no duplicate `user_id` rows. Administrators create
 all school accounts and manage class enrollment and teacher subject assignments
@@ -152,7 +152,7 @@ used daily attendance, this migration converts those records into monthly totals
 The application no longer exposes daily-attendance entry APIs; existing legacy
 tables are left untouched so old database records are not deleted.
 
-    sudo mysql siksha_sarathi < migrations/009_monthly_attendance_summaries.sql
+    sudo mysql siksha_sarathi < backend/migrations/009_monthly_attendance_summaries.sql
 
 ## Teacher intervention migration
 
@@ -161,7 +161,7 @@ Plans have a focus area, action, success criteria, review date, progress status,
 and outcome note. Students can read their plans, but only the assigned teacher
 can create or update them.
 
-    sudo mysql siksha_sarathi < migrations/010_teacher_interventions.sql
+    sudo mysql siksha_sarathi < backend/migrations/010_teacher_interventions.sql
 
 ## Intervention effectiveness migration
 
@@ -170,7 +170,7 @@ support plan. The application compares later quiz accuracy, published paper
 marks, and attendance with that baseline. The result describes observed change
 and must not be presented as proof that the intervention caused the change.
 
-    sudo mysql siksha_sarathi < migrations/011_intervention_effectiveness.sql
+    sudo mysql siksha_sarathi < backend/migrations/011_intervention_effectiveness.sql
 
 ## First-login password migration
 
@@ -178,7 +178,7 @@ Migration 012 adds `users.must_change_password`. Existing accounts remain
 usable with the default `FALSE`; administrator-created accounts explicitly set
 it to `TRUE` and must choose a new password after signing in.
 
-    sudo mysql siksha_sarathi < migrations/012_first_login_password_change.sql
+    sudo mysql siksha_sarathi < backend/migrations/012_first_login_password_change.sql
 
 ## Class-teacher history migration
 
@@ -199,7 +199,7 @@ at the response boundary without rewriting historical records.
 
 Run it after migration 013:
 
-    sudo mysql siksha_sarathi < migrations/014_class_teacher_history.sql
+    sudo mysql siksha_sarathi < backend/migrations/014_class_teacher_history.sql
 
 The migration uses `INFORMATION_SCHEMA` guards and may be rerun after a
 successful run. It does not delete class-teacher or attendance history.
@@ -236,7 +236,7 @@ authorization rules treat membership as current only when `ended_at IS NULL`.
 
 Run it after migration 015:
 
-    sudo mysql siksha_sarathi < migrations/016_student_enrollment_history.sql
+    sudo mysql siksha_sarathi < backend/migrations/016_student_enrollment_history.sql
 
 The migration is safe to rerun after it has succeeded; existing ended periods
 are left unchanged and no enrollment rows are deleted.
@@ -255,13 +255,13 @@ Chat remains a separate feature.
 Back up the database, stop the backend, then run:
 
     mysqldump -u siksha_user -p siksha_sarathi > ../siksha_sarathi_before_notice_system.sql
-    mysql -u siksha_user -p siksha_sarathi < migrations/017_notice_system.sql
+    mysql -u siksha_user -p siksha_sarathi < backend/migrations/017_notice_system.sql
 
 For a new database, `backend/setup_db.sql` includes both notice tables.
 
 Run it after migration 014:
 
-    sudo mysql siksha_sarathi < migrations/015_ml_prediction_monitoring.sql
+    sudo mysql siksha_sarathi < backend/migrations/015_ml_prediction_monitoring.sql
 
 The table keeps request metadata only. When no production artifact exists, the
 system returns a no-model state and leaves any monitoring or retraining claim
@@ -283,7 +283,7 @@ assistant's `chat_history`.
 Back up the database, stop the backend, and then apply migration 018:
 
     sudo mysqldump siksha_sarathi > ../siksha_sarathi_before_chat_system.sql
-    sudo mysql siksha_sarathi < migrations/018_chat_system.sql
+    sudo mysql siksha_sarathi < backend/migrations/018_chat_system.sql
 
 For new databases, `backend/setup_db.sql` includes both Chat tables. The
 migration only creates Chat structures; it does not modify enrollment,

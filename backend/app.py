@@ -97,8 +97,9 @@ app.config["SESSION_COOKIE_SAMESITE"] = os.getenv(
     "SESSION_COOKIE_SAMESITE", "Lax"
 )
 app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SECURE"] = env_flag(
-    "SESSION_COOKIE_SECURE", default=is_production
+# Production always requires HTTPS cookies, even if a development .env was copied.
+app.config["SESSION_COOKIE_SECURE"] = is_production or env_flag(
+    "SESSION_COOKIE_SECURE", default=False
 )
 
 # MySQL Configuration (prefer environment variables)
@@ -223,6 +224,24 @@ def health_check():
         "message": "Siksha Sarathi API is running",
         "status": "success"
     }, 200
+
+
+@app.get("/api/health")
+def database_health_check():
+    """Report API/database availability without exposing database details."""
+    cur = None
+    try:
+        cur = mysql.connection.cursor()
+        cur.execute("SELECT 1 AS ready")
+        if not cur.fetchone():
+            raise RuntimeError("Database readiness probe returned no row")
+        return {"status": "ready", "database": "connected"}, 200
+    except Exception as error:
+        app.logger.warning("Database readiness check failed: %s", type(error).__name__)
+        return {"status": "unavailable", "database": "unavailable"}, 503
+    finally:
+        if cur is not None:
+            cur.close()
 
 
 @app.errorhandler(429)
@@ -2213,10 +2232,14 @@ def admin_dashboard_api():
 # RUN APPLICATION
 # ============================================================
 
-if __name__ == "__main__":
-
+def main():
+    """Run the development server; use a WSGI server in production."""
     app.run(
         host=os.getenv("FLASK_HOST", "127.0.0.1"),
         port=int(os.getenv("FLASK_PORT", "5000")),
-        debug=env_flag("FLASK_DEBUG", default=False)
+        debug=not is_production and env_flag("FLASK_DEBUG", default=False),
     )
+
+
+if __name__ == "__main__":
+    main()

@@ -289,10 +289,11 @@ class QuizStatisticsTests(unittest.TestCase):
         )
         self.db.commit()
 
-        response = self.client.post(
-            '/api/student/ai',
-            json={'question': 'What is force?', 'subject': 'Science'}
-        )
+        with patch.dict(os.environ, {'OLLAMA_ENABLED': 'false'}):
+            response = self.client.post(
+                '/api/student/ai',
+                json={'question': 'What is force?', 'subject': 'Science'}
+            )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json['grounding']['status'], 'grounded')
         titles = [source['title'] for source in response.json['grounding']['sources']]
@@ -301,7 +302,7 @@ class QuizStatisticsTests(unittest.TestCase):
         self.assertNotIn('Revolution', titles)
 
     def test_student_assistant_records_only_question_and_answer_and_not_grounding_context(self):
-        with patch.dict(os.environ, {'GEMINI_API_KEY': ''}):
+        with patch.dict(os.environ, {'OLLAMA_ENABLED': 'false'}):
             response = self.client.post(
                 '/api/student/ai', json={'question': 'What is a cell?'}
             )
@@ -317,8 +318,25 @@ class QuizStatisticsTests(unittest.TestCase):
             'SELECT COUNT(*) FROM chat_history WHERE question LIKE "%<SCHOOL_CONTEXT>%" OR answer LIKE "%<SCHOOL_CONTEXT>%"'
         ).fetchone()[0], 0)
 
+    def test_student_assistant_uses_and_records_local_model_response(self):
+        with patch.dict(os.environ, {'OLLAMA_ENABLED': 'true', 'OLLAMA_MODEL': 'qwen2.5:1.5b'}):
+            with patch('ai.grounded_tutor._request_local_chat',
+                       return_value={'message': {'content': 'A cell is the basic unit of life.'}}) as local_chat:
+                response = self.client.post(
+                    '/api/student/ai', json={'question': 'What is a cell?', 'subject': 'Science'}
+                )
+                local_chat.assert_called_once()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json['mode'], 'local')
+        self.assertEqual(response.json['subject'], 'Science')
+        stored = self.db.execute(
+            'SELECT user_id, question, answer FROM chat_history'
+        ).fetchone()
+        self.assertEqual(stored['user_id'], 1)
+        self.assertEqual(stored['answer'], response.json['answer'])
+
     def test_student_assistant_uses_and_records_offline_fallback(self):
-        with patch.dict(os.environ, {'GEMINI_API_KEY': ''}):
+        with patch.dict(os.environ, {'OLLAMA_ENABLED': 'false'}):
             response = self.client.post(
                 '/api/student/ai', json={'question': 'What is a cell?'}
             )
@@ -1510,6 +1528,8 @@ class QuizStatisticsTests(unittest.TestCase):
         self.assertEqual([note['id'] for note in topic_recommendation['resources']['notes']], [1])
         self.assertEqual([quiz['id'] for quiz in topic_recommendation['resources']['quizzes']], [1])
         self.assertEqual(set(actions), {'topic', 'paper', 'attendance'})
+        self.assertEqual(len(profile.json['teacher_actions']), 3)
+        self.assertEqual(len(profile.json['recommendations']), 3)
         self.assertTrue(all(action['kind'] in self.backend.INTERVENTION_SOURCES for action in profile.json['teacher_actions']))
         self.assertIn('Force', actions['topic']['title'])
         self.assertIn('2 absences', actions['attendance']['evidence'])

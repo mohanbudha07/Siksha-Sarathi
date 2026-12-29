@@ -222,7 +222,7 @@ function TeacherStudentProfile() {
         <div className="tla-forecast-available">
           <div>
             <span className="tla-forecast-label">Estimated next paper score</span>
-            <strong className="tla-forecast-value">{predictionPercent}%</strong>
+            <strong className="tla-forecast-value">{predictionPercent.toFixed(2)}%</strong>
             <p>This is a model estimate, not a guaranteed result.</p>
           </div>
           <dl className="tla-forecast-meta">

@@ -1,7 +1,5 @@
 """Student AI study-assistant API routes."""
 
-import os
-
 from flask import Blueprint, request, session
 
 from ai.assistant import generate_answer
@@ -69,8 +67,6 @@ def create_chatbot_blueprint(
             resolved_subject = selected_subject or grounding.get("subject") or __import__('ai.grounded_tutor', fromlist=['get_subject']).get_subject(question)
             subject, answer, mode = generate_answer(
                 question,
-                api_key=os.getenv("GEMINI_API_KEY"),
-                model=os.getenv("GEMINI_MODEL"),
                 subject=resolved_subject,
                 grounding=grounding,
             )

@@ -70,7 +70,7 @@ class LearningRecommendationTests(unittest.TestCase):
         self.assertEqual(item["kind"], "topic_review")
         self.assertEqual(item["reason"], "2/6 correct across 3 distinct questions; 1 skipped.")
         self.assertEqual(item["evidence"]["accuracy_percent"], 33.33)
-        self.assertIn("Read an available matching note", item["next_step"])
+        self.assertEqual(item["next_step"], "Review this topic with your teacher and ask for suitable practice materials.")
 
     def test_multiple_topics_sort_by_accuracy_volume_then_stable_names(self):
         result = build_learning_recommendations(_scope(
@@ -104,6 +104,26 @@ class LearningRecommendationTests(unittest.TestCase):
         resources = result["recommendations"][0]["resources"]
         self.assertEqual([note["id"] for note in resources["notes"]], [1])
         self.assertEqual([quiz["id"] for quiz in resources["quizzes"]], [2])
+        self.assertIn("Read an available matching note, then attempt", result["recommendations"][0]["next_step"])
+
+    def test_topic_review_with_only_a_quiz_does_not_suggest_unavailable_notes(self):
+        result = build_learning_recommendations(
+            _scope(),
+            quizzes=[{"id": 2, "title": "Force Practice", "subject": "Science", "topics": ["Force"], "is_published": True}],
+        )
+        item = result["recommendations"][0]
+        self.assertIn("Attempt an available matching practice quiz", item["next_step"])
+        self.assertNotIn("note", item["next_step"])
+        self.assertEqual(item["resources"]["note_message"], "No matching note is currently available.")
+
+    def test_topic_review_with_only_a_note_does_not_suggest_unavailable_quizzes(self):
+        result = build_learning_recommendations(
+            _scope(),
+            notes=[{"id": 1, "title": "Force notes", "subject": "Science", "chapter": "Force"}],
+        )
+        item = result["recommendations"][0]
+        self.assertIn("Read an available matching note", item["next_step"])
+        self.assertNotIn("quiz", item["next_step"])
 
     def test_wrong_subject_note_is_not_attached(self):
         result = build_learning_recommendations(
@@ -179,6 +199,30 @@ class LearningRecommendationTests(unittest.TestCase):
         self.assertEqual(item["next_step"], "Check whether any lessons need catching up after recorded absences.")
         self.assertNotIn("weak", item["title"].casefold())
         self.assertNotIn("caused", item["reason"].casefold())
+
+    def test_single_subject_attendance_recommendation_appears_once(self):
+        result = build_learning_recommendations(_scope(
+            attendance_evidence={"recorded_days": 80, "present_days": 61,
+                                 "absent_days": 19, "attendance_percent": 76.25},
+        ))
+        attendance = [item for item in result["recommendations"]
+                      if item["kind"] == "attendance_catch_up"]
+        self.assertEqual(len(attendance), 1)
+        self.assertEqual(attendance[0]["subject"], "Science")
+        self.assertEqual(attendance[0]["evidence"]["absent_days"], 19)
+        self.assertEqual(sum(item["kind"] == "topic_review" for item in result["recommendations"]), 1)
+
+    def test_multi_subject_attendance_uses_global_record_once(self):
+        attendance = {"recorded_days": 80, "present_days": 61,
+                      "absent_days": 19, "attendance_percent": 76.25}
+        result = build_learning_recommendations({
+            "subject_evidence": [_scope(subject="Science", attendance_evidence=attendance),
+                                 _scope(subject="Math", attendance_evidence=attendance)],
+            "attendance_evidence": attendance,
+        })
+        items = [item for item in result["recommendations"] if item["kind"] == "attendance_catch_up"]
+        self.assertEqual(len(items), 1)
+        self.assertIsNone(items[0]["subject"])
 
     def test_global_attendance_recommendation_is_not_duplicated_per_subject(self):
         result = build_learning_recommendations({

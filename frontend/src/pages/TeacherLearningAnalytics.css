@@ -672,9 +672,13 @@
 
 .tla-forecast-available {
   display: grid;
-  grid-template-columns: minmax(180px, 0.8fr) minmax(180px, 1fr) minmax(240px, 1.2fr);
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
   align-items: start;
   gap: 22px;
+}
+
+.tla-forecast-available > * {
+  min-width: 0;
 }
 
 .tla-forecast-label {
@@ -688,8 +692,9 @@
   display: block;
   margin-top: 4px;
   color: #0f766e;
-  font-size: 36px;
+  font-size: clamp(24px, 2.8vw, 36px);
   line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
 .tla-forecast-meta,
@@ -719,6 +724,8 @@
   font-size: 12px;
   font-weight: 700;
   text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .tla-forecast-evidence {

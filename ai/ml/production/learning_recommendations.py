@@ -117,16 +117,24 @@ def _topic_recommendation(scope, topic, notes, quizzes):
     )
     if repeated:
         reason += f" Recorded incorrect responses repeated {repeated} time(s)."
+    if matching_notes and matching_quizzes:
+        next_step = (
+            "Read an available matching note, then attempt an available "
+            "matching practice quiz and review any questions that remain unclear."
+        )
+    elif matching_notes:
+        next_step = "Read an available matching note and ask for help with any concepts that remain unclear."
+    elif matching_quizzes:
+        next_step = "Attempt an available matching practice quiz and review any questions that remain unclear."
+    else:
+        next_step = "Review this topic with your teacher and ask for suitable practice materials."
     return {
         "kind": "topic_review",
         "subject": subject,
         "topic": topic_name,
         "title": f"Review {topic_name}",
         "reason": reason,
-        "next_step": (
-            "Read an available matching note, then attempt an available "
-            "matching practice quiz and review any questions that remain unclear."
-        ),
+        "next_step": next_step,
         "evidence": evidence,
         "resources": {
             "notes": matching_notes,
@@ -255,13 +263,19 @@ def build_learning_recommendations(
     """
     evidence = evidence if isinstance(evidence, dict) else {}
     scopes = evidence.get("subject_evidence")
-    if not isinstance(scopes, list):
+    multiple_scopes = isinstance(scopes, list)
+    if not multiple_scopes:
         scopes = [evidence]
+    # In a multi-subject profile, the top-level attendance is class-wide.
+    # In a single-subject profile, it is already included in that scope.
+    global_attendance = evidence.get("attendance_evidence") if multiple_scopes else None
     all_recommendations = []
     has_evidence = False
     has_quiz = False
     has_topic_candidates = False
     for scope in scopes:
+        if isinstance(global_attendance, dict) and isinstance(scope, dict):
+            scope = {**scope, "attendance_evidence": {}}
         scope_recommendations, scope_evidence, scope_quiz, topic_candidates = _process_scope(
             scope, notes, quizzes
         )
@@ -270,7 +284,6 @@ def build_learning_recommendations(
         has_quiz = has_quiz or scope_quiz
         has_topic_candidates = has_topic_candidates or bool(topic_candidates)
 
-    global_attendance = evidence.get("attendance_evidence")
     if isinstance(global_attendance, dict):
         attendance_scope = {
             "subject": None,
