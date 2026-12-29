@@ -75,9 +75,9 @@ function Home() {
             <p className="hero-text">{schoolProfile.description}</p>
 
             <div className="hero-actions">
-              <button type="button" className="btn btn-primary large" onClick={() => navigate('#academics')}>
+              <a className="btn btn-primary large" href="#academics">
                 Explore Programs
-              </button>
+              </a>
               <button type="button" className="btn btn-secondary large" onClick={() => navigate('/portal')}>
                 Portal Login
               </button>

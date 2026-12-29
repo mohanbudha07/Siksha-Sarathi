@@ -19,3 +19,17 @@ backups/
 # External ML research data and generated artifacts
 ai/ml/xapi/data/
 ai/ml/xapi/artifacts/
+
+# Local database backups, generated training data and model bundles.
+# Keep these outside Git; database dumps may contain private school records.
+before_*.sql
+*backup*.sql
+*dump*.sql
+*.sql.gz
+*.dump
+*.joblib
+ai/ml/production/artifacts/
+ai/ml/production/artifacts.backup-*/
+
+# Local database backups
+/before_*.sql

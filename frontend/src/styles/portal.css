@@ -105,6 +105,14 @@
   border-left: 4px solid var(--color-gold) !important;
 }
 .portal-content :is(.quiz-hero, .tla-hero, .tla-profile-hero, .mlr-state-section) :is(h1, h2, p, span) { color: var(--color-text); }
+/* Analytics heroes use a light portal surface, not their original dark gradient. */
+.portal-content .tla-hero > div:first-child > p:last-child,
+.portal-content .tla-hero-scope small,
+.portal-content .tla-profile-identity p:last-child { color: var(--color-muted); }
+.portal-content .tla-hero-scope {
+  background: var(--color-bg);
+  border-color: var(--color-border);
+}
 .portal-content :is(.quiz-label, .notes-label, .quiz-management-label, .paper-assessment-hero p, .paper-score-hero p, .attendance-hero p, .attendance-register-hero p, .lab-quiz-hero p, .teacher-notes-hero p, .tla-hero > p, .tla-profile-hero > p) { color: var(--color-blue) !important; font-size: 11px; font-weight: 750; letter-spacing: 0.08em; }
 
 .portal-content :is(.notes-grid, .teacher-quiz-grid, .student-lab-list, .tla-card-grid, .teacher-quick-grid) { gap: var(--space-4); }

@@ -14,7 +14,11 @@ from ai.grounded_tutor import (
     normalize_grounding,
 )
 from ai.ml.production.learning_recommendations import build_learning_recommendations
-from backend.student_access import fetch_student_context
+from backend.student_access import (
+    fetch_student_context,
+    student_note_visibility_clause,
+    student_note_visibility_params,
+)
 
 
 def _subject_key(value: Any) -> str:
@@ -201,19 +205,13 @@ def build_student_tutoring_context(cur, user_id: int, selected_subject: str | No
 
     # Notes are restricted to this class's current subjects and capped to a small set.
     cur.execute(
-        """
+        f"""
         SELECT n.id, n.title, n.subject, n.chapter, n.content
         FROM notes n
-        WHERE EXISTS (
-            SELECT 1
-            FROM teacher_class_subjects tcs
-            INNER JOIN subjects sub ON sub.id = tcs.subject_id
-            WHERE tcs.class_id = %s
-              AND LOWER(TRIM(sub.name)) = LOWER(TRIM(n.subject))
-        )
+        WHERE {student_note_visibility_clause("n")}
         ORDER BY n.created_at DESC
         """,
-        (current_class_id,),
+        student_note_visibility_params(current_class_id, context["student_id"]),
     )
     notes = []
     for row in cur.fetchall():
